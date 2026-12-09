@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Farba — ile farby kupić</title>
+  <meta name="description" content="Kalkulator zużycia farby: metraż ścian i sufitu, litry, liczba puszek i koszt. Działa offline, dane zostają w przeglądarce.">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3efe8">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141210">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%239c4221'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#rooms-title">Przejdź do pomieszczeń</a>
+  <div class="layout">
+    <header class="hero">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <div>
+          <p class="eyebrow">Kalkulator remontowy</p>
+          <h1>Farba</h1>
+        </div>
+      </div>
+      <p class="lede">Policz metraż, litry i liczbę puszek, zanim pojedziesz do sklepu. Pomiary zostają tylko w tej przeglądarce.</p>
+    </header>
+
+    <main>
+      <div class="section-head">
+        <h2 id="rooms-title">Pomieszczenia</h2>
+        <div class="actions">
+          <button type="button" class="btn ghost" id="clear">Wyczyść</button>
+          <button type="button" class="btn" id="add-room">Dodaj pomieszczenie</button>
+        </div>
+      </div>
+      <p id="empty" class="empty" hidden>Nie ma żadnego pomieszczenia. Dodaj pierwsze, żeby policzyć farbę.</p>
+      <div id="rooms"></div>
+      <noscript>
+        <p class="note">Włącz JavaScript. Aplikacja liczy lokalnie i nie wysyła danych na serwer.</p>
+      </noscript>
+    </main>
+
+    <aside class="summary" aria-labelledby="sum-title">
+      <h2 id="sum-title">Do kupienia</h2>
+      <div class="field">
+        <label for="reserve">Zapas na poprawki (%)</label>
+        <input id="reserve" inputmode="decimal" autocomplete="off" spellcheck="false" value="10" aria-describedby="reserve-hint">
+      </div>
+      <p id="reserve-hint" class="hint">Doliczany do powierzchni po uwzględnieniu warstw. Zwykle wystarcza 10.</p>
+      <dl class="totals">
+        <div><dt>Do pokrycia</dt><dd id="total-area">—</dd></div>
+        <div><dt>Farba</dt><dd id="total-liters">—</dd></div>
+        <div><dt>Puszki</dt><dd id="total-cans">—</dd></div>
+        <div><dt>Koszt</dt><dd id="total-cost">—</dd></div>
+      </dl>
+      <ul id="can-breakdown" class="breakdown"></ul>
+      <p id="sum-note" class="hint"></p>
+      <button type="button" class="btn" id="copy">Kopiuj listę</button>
+      <p id="status" class="status" role="status"></p>
+      <details class="plain">
+        <summary>Lista tekstowa</summary>
+        <pre id="plaintext"></pre>
+      </details>
+      <details class="how">
+        <summary>Jak liczymy</summary>
+        <p>Cztery ściany to obwód pomieszczenia razy wysokość. Sufit to długość razy szerokość. Od sumy odejmujemy okna i drzwi. Wynik mnożymy przez liczbę warstw i zapas, potem dzielimy przez wydajność jednej warstwy z etykiety puszki.</p>
+      </details>
+    </aside>
+
+    <footer>
+      <p>Działa bez internetu. Nic nie jest wysyłane na serwer.</p>
+    </footer>
+  </div>
+
+  <template id="room-tpl">
+    <article class="room">
+      <div class="room-top">
+        <div class="field grow">
+          <label for="name">Nazwa</label>
+          <input id="name" data-field="name" maxlength="80" autocomplete="off">
+        </div>
+        <button type="button" class="btn ghost" data-action="delete-room">Usuń</button>
+      </div>
+      <div class="grid">
+        <div class="field">
+          <label for="mode">Zakres</label>
+          <select id="mode" data-field="mode">
+            <option value="room">Całe pomieszczenie</option>
+            <option value="wall">Jedna ściana</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="coats">Warstwy</label>
+          <select id="coats" data-field="coats">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="length"><span class="for-room">Długość (m)</span><span class="for-wall">Szerokość ściany (m)</span></label>
+          <input id="length" data-field="length" inputmode="decimal" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field field-width">
+          <label for="width">Szerokość (m)</label>
+          <input id="width" data-field="width" inputmode="decimal" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="height">Wysokość (m)</label>
+          <input id="height" data-field="height" inputmode="decimal" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="coverage">Wydajność (m²/l)</label>
+          <input id="coverage" data-field="coverage" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="coverage-hint">
+        </div>
+        <div class="checks field-walls span-2">
+          <label class="check"><input id="walls" type="checkbox" data-field="walls"> Malować ściany</label>
+          <label class="check field-ceiling"><input id="ceiling" type="checkbox" data-field="ceiling"> Malować sufit</label>
+        </div>
+        <p id="coverage-hint" class="hint span-2">Jedna warstwa, tak jak na puszce. Najczęściej 8–14 m² z litra.</p>
+        <div class="field">
+          <label for="canSize">Puszka</label>
+          <select id="canSize" data-field="canSize">
+            <option value="0.75">0,75 l</option>
+            <option value="2.5">2,5 l</option>
+            <option value="5">5 l</option>
+            <option value="10">10 l</option>
+            <option value="custom">Inna pojemność</option>
+          </select>
+        </div>
+        <div class="field custom-can">
+          <label for="customCan">Pojemność (l)</label>
+          <input id="customCan" data-field="customCan" inputmode="decimal" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="price">Cena puszki (zł)</label>
+          <input id="price" data-field="price" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="opcjonalnie">
+        </div>
+      </div>
+      <fieldset class="openings">
+        <legend>Otwory, których nie malujesz</legend>
+        <div data-openings></div>
+        <button type="button" class="btn ghost" data-action="add-opening">Dodaj okno lub drzwi</button>
+      </fieldset>
+      <div data-result class="result"></div>
+    </article>
+  </template>
+
+  <template id="opening-tpl">
+    <div class="opening">
+      <div class="field">
+        <label>Rodzaj
+          <select data-ofield="kind">
+            <option value="okno">Okno</option>
+            <option value="drzwi">Drzwi</option>
+          </select>
+        </label>
+      </div>
+      <div class="field">
+        <label>Szerokość (m)
+          <input data-ofield="w" inputmode="decimal" autocomplete="off" spellcheck="false">
+        </label>
+      </div>
+      <div class="field">
+        <label>Wysokość (m)
+          <input data-ofield="h" inputmode="decimal" autocomplete="off" spellcheck="false">
+        </label>
+      </div>
+      <button type="button" class="btn ghost" data-action="delete-opening">Usuń</button>
+    </div>
+  </template>
+
+  <script src="script.js"></script>
+</body>
+</html>
